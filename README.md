@@ -34,7 +34,7 @@ Varje nyckeltal har en formelmall, till exempel `({0} - {1}) / {2}`, där `{0}`,
 2. uträkningen med siffror i terminalen,
 3. formeln i Excel.
 
-Därför kan de tre inte visa olika resultat. Testerna kontrollerar dessutom att Excel räknar fram samma värden som Python.
+Därför kan de tre inte visa olika resultat. Att Excel räknar fram samma värden som Python ur rådatan har kontrollerats genom att räkna om rapporten i LibreOffice.
 
 ## Nyckeltal och definitioner
 
@@ -114,6 +114,7 @@ Hämtad data sparas i mappen `data/` och återanvänds, eftersom Yahoo begränsa
 - P/E bygger på dagens börsvärde och senaste helårsresultat, så vinsten kan vara upp till ett år gammal.
 - EBITDA-, skuld- och EV-mått är inte meningsfulla för banker och försäkringsbolag. Verktyget varnar för bolag i sektorn Financial Services.
 - Yahoos fältdefinitioner kan skilja sig mellan bolag och redovisningsstandarder (IFRS och US GAAP).
+- För bolag med eget finansbolag, till exempel Volvo, ingår finansbolagets upplåning i Yahoos skuld, medan kundfordringarna som den finansierar inte dras av. Nettoskuld/EBITDA och EV/EBITDA blir då missvisande höga.
 
 ## Datakälla
 
