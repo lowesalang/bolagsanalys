@@ -1,8 +1,14 @@
+import sys
+
 import pandas as pd
 from nyckeltal import nyckeltal
 
-# Kontrollera tickers på finance.yahoo.com om någon misslyckas
-TICKERS = ["LIFCO-B.ST", "INDT.ST", "ADDT-B.ST", "LAGR-B.ST", "STOR-B.ST"]
+# Valfria bolag kan anges på kommandoraden:
+#     python jamforelse.py VOLV-B.ST SCA-B.ST ESSITY-B.ST
+# Utan argument används exemplet med svenska serieförvärvare.
+# Kontrollera tickers på finance.yahoo.com om någon misslyckas.
+STANDARD = ["LIFCO-B.ST", "INDT.ST", "ADDT-B.ST", "LAGR-B.ST", "STOR-B.ST"]
+TICKERS = sys.argv[1:] or STANDARD
 
 # Hämta nyckeltal för varje bolag. Om ett bolag misslyckas fortsätter
 # loopen med nästa i stället för att hela körningen stoppas.

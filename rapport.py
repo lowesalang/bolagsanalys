@@ -1,7 +1,6 @@
 import pandas as pd
-import yfinance as yf
 from datetime import date
-from nyckeltal import rad
+from nyckeltal import hamta_data, rad
 from sammanfattning import sammanfatta
 
 FIL_IN = "jamforelse.csv"
@@ -18,11 +17,13 @@ tabell_ut = tabell.copy()
 tabell_ut.loc["Median"] = tabell.select_dtypes("number").median()
 
 # ---------- 2. Rådata: omsättning, EBITDA och nettoresultat per år ----------
-# Alla bolag är svenska (.ST) och rapporterar i SEK. Lägger du till utländska
-# bolag måste du hantera valutan.
+# Datan läses från samma cache som jamforelse.py skapade, så Yahoo anropas inte
+# igen. Beloppen är i varje bolags rapportvaluta.
 rader = []
 for ticker in tabell.index:
-    inc = yf.Ticker(ticker).income_stmt
+    data = hamta_data(ticker)
+    inc = data.inc
+    valuta = (data.info.get("financialCurrency") or data.info.get("currency") or "").upper()
     oms = rad(inc, "Total Revenue")
     ebitda = rad(inc, "EBITDA")
     nr = rad(inc, "Net Income")
@@ -30,16 +31,17 @@ for ticker in tabell.index:
         rader.append({
             "Ticker": ticker,
             "Räkenskapsår slut": datum.date(),
-            "Omsättning (MSEK)": oms[datum] / 1e6,
-            "EBITDA (MSEK)": ebitda.get(datum, float("nan")) / 1e6,
-            "Nettoresultat (MSEK)": nr.get(datum, float("nan")) / 1e6,
+            "Valuta": valuta,
+            "Omsättning (milj.)": oms[datum] / 1e6,
+            "EBITDA (milj.)": ebitda.get(datum, float("nan")) / 1e6,
+            "Nettoresultat (milj.)": nr.get(datum, float("nan")) / 1e6,
         })
     print(f"Rådata hämtad: {ticker}")
 
 radata = pd.DataFrame(rader)
 # Brutna räkenskapsår placeras på det kalenderår där flest månader ligger
 radata["År"] = (pd.to_datetime(radata["Räkenskapsår slut"]) - pd.DateOffset(months=6)).dt.year
-omsattning_per_ar = radata.pivot(index="År", columns="Ticker", values="Omsättning (MSEK)")
+omsattning_per_ar = radata.pivot(index="År", columns="Ticker", values="Omsättning (milj.)")
 omsattning_per_ar = omsattning_per_ar[tabell.index]   # samma ordning som tabellen
 
 # ---------- 3. Skriv Excelfilen ----------
@@ -85,6 +87,8 @@ with pd.ExcelWriter(FIL_UT, engine="xlsxwriter") as writer:
         "Färgskala: grönt = gynnsamt. Multiplar visas med neutrala staplar eftersom lågt betyder billigt, inte bättre.",
         "Medianen räknas på bolagen ovan och omfattar inte färgskalan.",
         "I linjediagrammet placeras brutna räkenskapsår på det kalenderår där flest månader ligger.",
+        "Belopp anges i miljoner i varje bolags rapportvaluta. Nyckeltalen är kvoter och påverkas inte av valutan.",
+        "Spårning av varje enskilt nyckeltal: kör python analys.py <ticker>.",
     ]
     for j, text in enumerate(noter):
         ark.write(n + 3 + j, 0, text, f_kursiv)
@@ -103,7 +107,7 @@ with pd.ExcelWriter(FIL_UT, engine="xlsxwriter") as writer:
             "values": ["Diagram", 1, j, antal_ar, j],
             "marker": {"type": "circle"},
         })
-    linje.set_title({"name": "Omsättning per räkenskapsår (MSEK)"})
+    linje.set_title({"name": "Omsättning per räkenskapsår (miljoner, rapportvaluta)"})
     linje.set_y_axis({"num_format": "#,##0"})
     diag.insert_chart("H2", linje, {"x_scale": 1.4, "y_scale": 1.2})
 
@@ -122,8 +126,8 @@ with pd.ExcelWriter(FIL_UT, engine="xlsxwriter") as writer:
 
     # --- Flik 3: Rådata ---
     ra = writer.sheets["Rådata"]
-    ra.set_column(0, 1, 18)
-    ra.set_column(2, 4, 20, f_msek)
+    ra.set_column(0, 2, 18)
+    ra.set_column(3, 5, 20, f_msek)
 
     # --- Flik 4: Sammanfattning ---
     sam = bok.add_worksheet("Sammanfattning")
